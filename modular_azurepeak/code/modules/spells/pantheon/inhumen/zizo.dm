@@ -149,6 +149,11 @@
 	miracle = FALSE
 
 /obj/item/melee/touch_attack/lacrima
+	var/extraction_debuff = /datum/status_effect/debuff/devitalised/lux_ripped
+	var/self_target_message = "I shouldn't rip out my own lux! I need that."
+	var/dead_target_message = "Only lyving creachers may have their lux torn."
+	var/proximity_reason = "to rip out their lux."
+	var/standing_target_message = "My target must be lying down to have their lux torn."
 	name = "\improper lux ripper"
 	desc = "ZIZO's will is to perverse the lux of the lyving. With but a mere shred of HER power, you will do exactly that."
 	catchphrase = null
@@ -173,27 +178,26 @@
 				to_chat(user, span_info("That's not pure lux."))
 
 /obj/item/melee/touch_attack/lacrima/proc/lux_rip(mob/living/carbon/human/target, mob/living/carbon/human/user)
-	var/break_time = 100
 	var/tear_time = 50
 
 	if(!iscarbon(target))
 		return
 	if(target == user)
-		to_chat(user, span_alert("I shouldn't rip out my own lux! I need that."))
+		to_chat(user, span_alert(self_target_message))
 		return
 	if(!target.mind)
 		to_chat(user, span_info("This one's lux is weak and insufficient. I need a victim with higher conscious!"))
 		return
 	if(target.stat == DEAD || !isliving(target))
-		to_chat(user, span_info("Only lyving creachers may have their lux torn."))
+		to_chat(user, span_info(dead_target_message))
 		return
 	if(!target.Adjacent(user))
-		to_chat(user, span_info("I need to be next to [target] to rip out their lux."))
+		to_chat(user, span_info("I need to be next to [target] [proximity_reason]"))
 		return
 	if((target.mobility_flags & MOBILITY_STAND))
-		to_chat(user, span_info("My target must be lying down to have their lux torn."))
+		to_chat(user, span_info(standing_target_message))
 		return
-	if(zizo_target_error(user, target))
+	if(extraction_blocked(target, user))
 		return
 	if(target.has_status_effect(/datum/status_effect/debuff/devitalised) || (target.has_status_effect(/datum/status_effect/debuff/devitalised/lux_ripped) || target.mob_biotypes & MOB_UNDEAD)) //can't farm your skeletons
 		to_chat(user, span_notice("This one's lux is already disturbed!"))
@@ -201,33 +205,51 @@
 	if(HAS_TRAIT(target, TRAIT_LUX_FREAK))
 		to_chat(user, span_notice("Their shifting lux slips my grip!"))
 		return
-	else
-		to_chat(user, span_alert("I begin reaching my hand towards [target], preparing to tear their lux from their body..."))
-		user.visible_message(span_alert("[user] reaches towards [target]'s chest, inhumen flames wreathing [user.p_their()] hand..."))
-	var/obj/item/bodypart/chest = target.get_bodypart(BODY_ZONE_CHEST)
-	if(!chest.has_wound(/datum/wound/fracture/chest))
-		if(!do_after(user, break_time, target = target))
-			return
-		if(chest)
-			if(!HAS_TRAIT(target, TRAIT_NOPAIN))
-				target.emote("painscream")
-			target.apply_damage(50, BRUTE, BODY_ZONE_CHEST)
-			user.visible_message(span_alert("[user] plunges their fist into [target]'s ribcage, phasing through it spectacularly!"))
+	announce_lux_touch(target, user)
+	if(!reach_through_chest(target, user))
+		return
 	if(!do_after(user, tear_time, target = target))
 		return
-	if(!HAS_TRAIT(target, TRAIT_NOPAIN))
-		target.emote("painscream")
-		target.add_stress(/datum/stressevent/myfuckingluxman)
+	on_lux_extracted(target, user)
 	playsound(src, 'sound/items/blackmirror_needle.ogg', 60, FALSE, 3)
-	user.visible_message(span_alert("[user] tears a glob of lux from [target]'s chest!"))
-	new /obj/item/necro_relics/necro_crystal(target.loc)
-	zizo_award(user, 5)
+	grant_extracted_lux(target, user)
 	ADD_TRAIT(target, TRAIT_LUX_RIPPED, TRAIT_GENERIC)
 	SEND_SIGNAL(user, COMSIG_LUX_EXTRACTED, target)
 	record_featured_stat(FEATURED_STATS_CRIMINALS, user)
 	record_round_statistic(STATS_LUX_HARVESTED)
-	target.apply_status_effect(/datum/status_effect/debuff/devitalised/lux_ripped) // -5 omnistat. prevents harvesting lux again for much longer than regular devitalised
+	target.apply_status_effect(extraction_debuff)
 	qdel(src)
+
+/obj/item/melee/touch_attack/lacrima/proc/extraction_blocked(mob/living/carbon/human/target, mob/living/carbon/human/user)
+	return zizo_target_error(user, target)
+
+/obj/item/melee/touch_attack/lacrima/proc/announce_lux_touch(mob/living/carbon/human/target, mob/living/carbon/human/user)
+	to_chat(user, span_alert("I begin reaching my hand towards [target], preparing to tear their lux from their body..."))
+	user.visible_message(span_alert("[user] reaches towards [target]'s chest, inhumen flames wreathing [user.p_their()] hand..."))
+
+/obj/item/melee/touch_attack/lacrima/proc/reach_through_chest(mob/living/carbon/human/target, mob/living/carbon/human/user)
+	var/obj/item/bodypart/chest = target.get_bodypart(BODY_ZONE_CHEST)
+	if(!chest)
+		return FALSE
+	if(chest.has_wound(/datum/wound/fracture/chest))
+		return TRUE
+	if(!do_after(user, 10 SECONDS, target = target) || QDELETED(chest))
+		return FALSE
+	if(!HAS_TRAIT(target, TRAIT_NOPAIN))
+		target.emote("painscream")
+	target.apply_damage(50, BRUTE, BODY_ZONE_CHEST)
+	user.visible_message(span_alert("[user] plunges their fist into [target]'s ribcage, phasing through it spectacularly!"))
+	return TRUE
+
+/obj/item/melee/touch_attack/lacrima/proc/on_lux_extracted(mob/living/carbon/human/target, mob/living/carbon/human/user)
+	if(!HAS_TRAIT(target, TRAIT_NOPAIN))
+		target.emote("painscream")
+		target.add_stress(/datum/stressevent/myfuckingluxman)
+	user.visible_message(span_alert("[user] tears a glob of lux from [target]'s chest!"))
+
+/obj/item/melee/touch_attack/lacrima/proc/grant_extracted_lux(mob/living/carbon/human/target, mob/living/carbon/human/user)
+	new /obj/item/necro_relics/necro_crystal(target.loc)
+	zizo_award(user, 5)
 
 /datum/stressevent/myfuckingluxman
 	desc = span_boldred("THE ESSENCE OF MY LYFE HAS BEEN DEFILED!!")

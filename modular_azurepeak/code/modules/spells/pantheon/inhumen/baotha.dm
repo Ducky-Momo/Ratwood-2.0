@@ -1,3 +1,60 @@
+/obj/effect/proc_holder/spell/targeted/touch/lacrima/ruinous_bliss
+	name = "Ruinous Bliss"
+	desc = "Draw out the lux of a living, fallen soul with USE, or turn pure lux into impure lux with DISARM."
+	overlay_icon = 'icons/mob/actions/baothamiracles.dmi'
+	action_icon = 'icons/mob/actions/baothamiracles.dmi'
+	overlay_state = "pleasure"
+	drawmessage = "I pray to BAOTHA, and a sweet ache spreads through my hand."
+	hand_path = /obj/item/melee/touch_attack/lacrima/touch_of_joy
+
+/obj/item/melee/touch_attack/lacrima/touch_of_joy
+	extraction_debuff = /datum/status_effect/debuff/hollow_beating_heart
+	color = COLOR_PATRON_BAOTHA
+	self_target_message = "I need my own lux."
+	dead_target_message = "Only lyving creachers may have their lux wept."
+	proximity_reason = "to show them the greatest pain."
+	standing_target_message = "My target must be lying down to have their lux wept."
+	name = "\improper touch of joy"
+	desc = "Baotha's touch sends a shiver of delight through my fingers. Even lux yields to it."
+
+/obj/item/melee/touch_attack/lacrima/touch_of_joy/extraction_blocked(mob/living/carbon/human/target, mob/living/carbon/human/user)
+	if(!ishuman(target) || !target.mind?.key || HAS_TRAIT(target, TRAIT_LUX_RIPPED))
+		to_chat(user, span_notice("I find no intact lux to draw out."))
+		return TRUE
+	if(psydont(target))
+		to_chat(user, span_warning("A silver psycross repels my touch!"))
+		return TRUE
+	return FALSE
+
+/obj/item/melee/touch_attack/lacrima/touch_of_joy/grant_extracted_lux(mob/living/carbon/human/target, mob/living/carbon/human/user)
+	new /obj/item/reagent_containers/lux_impure(target.loc)
+
+/obj/item/melee/touch_attack/lacrima/touch_of_joy/announce_lux_touch(mob/living/carbon/human/target, mob/living/carbon/human/user)
+	user.visible_message(span_alert("[user] rests a hand on [target]'s chest. Violet light gathers at [user.p_their()] fingertips."), span_notice("I lay my hand over [target]'s heart and feel a second pulse stir beneath my fingers."), ignored_mobs = list(target))
+	to_chat(target, span_notice("A warmth like the first swallow of sweet wine spreads beneath my ribs. My heart leans into Baotha's touch."))
+
+/obj/item/melee/touch_attack/lacrima/touch_of_joy/reach_through_chest(mob/living/carbon/human/target, mob/living/carbon/human/user)
+	if(!do_after(user, 5 SECONDS, target = target))
+		return FALSE
+	to_chat(target, span_warning("Between one heartbeat and the next, the warmth slips away. I ache for it to come back."))
+	if(!do_after(user, 5 SECONDS, target = target))
+		return FALSE
+	target.emote("whimper")
+	user.visible_message(
+		span_alert("[user]'s fingertips glow brighter, beating in time with [target]'s heart. They look at ease."),
+		span_notice("I can feel [target]'s trembling lux reaching for the warmth of my hand"),
+		ignored_mobs = list(target))
+	to_chat(target, span_warning("my heart beats rapidly. for one terrible moment, everything feels like it will be okay"))
+	return TRUE
+
+/obj/item/melee/touch_attack/lacrima/touch_of_joy/on_lux_extracted(mob/living/carbon/human/target, mob/living/carbon/human/user)
+	target.emote("cry")
+	target.add_stress(/datum/stressevent/myfuckingluxman/ruinous_bliss)
+	user.visible_message(span_alert("[user] pulls their hand away from [target]'s chest, and [target]'s subsequent weeping is joined by their very lux streaming from their eyes!"))
+
+/datum/stressevent/myfuckingluxman/ruinous_bliss
+	desc = span_boldred("The essence of my lyfe has abandoned me for warmth!")
+
 //Baotha's Blessings - T1, reverses overdose effect on a target + soothing moodlet. (Medieval narcan..... #BanNarcan)
 
 /obj/effect/proc_holder/spell/invoked/baothablessings

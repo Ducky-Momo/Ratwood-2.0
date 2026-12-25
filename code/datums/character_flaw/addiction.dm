@@ -75,20 +75,18 @@
 		for(var/datum/antagonist/D in user.mind?.antag_datums)
 			if(istype(D, /datum/antagonist/vampire/lord) || istype(D, /datum/antagonist/werewolf) || istype(D, /datum/antagonist/skeleton) || istype(D, /datum/antagonist/zombie) || istype(D, /datum/antagonist/lich))
 				return
-	var/mob/living/carbon/human/H = user
-	var/oldsated = sated
-	if(oldsated)
-		if(next_sate)
-			if(world.time > next_sate)
-				sated = FALSE
-	if(sated != oldsated)
+	if(!sated || (next_sate && world.time > next_sate))
+		trigger_craving(user)
+
+/datum/charflaw/addiction/proc/trigger_craving(mob/living/carbon/human/H)
+	if(sated)
+		sated = FALSE
 		unsate_time = world.time
 		if(needsate_text)
-			to_chat(user, span_boldwarning("[needsate_text]"))
-	if(!sated)
-		H.add_stress(stress_event)  // Use vice-specific stress event
-		if(debuff)
-			H.apply_status_effect(debuff)
+			to_chat(H, span_boldwarning("[needsate_text]"))
+	H.add_stress(stress_event)
+	if(debuff)
+		H.apply_status_effect(debuff)
 
 /datum/status_effect/debuff/addiction //generic
 	id = "addiction"

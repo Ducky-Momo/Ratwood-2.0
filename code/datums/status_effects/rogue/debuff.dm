@@ -251,6 +251,44 @@
 	name = "Lux Ripped"
 	desc = "The very essence of my lyfe was roughly torn from me."
 
+/datum/status_effect/debuff/hollow_beating_heart
+	id = "hollow_beating_heart"
+	duration = 30 MINUTES
+	alert_type = /atom/movable/screen/alert/status_effect/debuff/hollow_beating_heart
+	var/list/granted_vices = list()
+
+/datum/status_effect/debuff/hollow_beating_heart/on_apply()
+	if(!ishuman(owner) || !..())
+		return FALSE
+	var/mob/living/carbon/human/victim = owner
+	// Life processes only the list once it contains any vices. Keep a legacy flaw active.
+	if(!length(victim.vices) && victim.charflaw)
+		LAZYADD(victim.vices, victim.charflaw)
+	for(var/vice_type in list(/datum/charflaw/addiction/smoker, /datum/charflaw/addiction/alcoholic, /datum/charflaw/addiction/junkie))
+		var/datum/charflaw/addiction/vice = victim.get_flaw(vice_type)
+		if(!vice)
+			vice = new vice_type()
+			LAZYADD(victim.vices, vice)
+			granted_vices += vice
+			vice.on_mob_creation(victim)
+		vice.trigger_craving(victim)
+	return TRUE
+
+/datum/status_effect/debuff/hollow_beating_heart/on_remove()
+	var/mob/living/carbon/human/victim = owner
+	for(var/datum/charflaw/addiction/vice in granted_vices)
+		if(vice in victim.vices)
+			victim.vices -= vice
+			vice.on_removal(victim)
+			qdel(vice)
+	granted_vices.Cut()
+	return ..()
+
+/atom/movable/screen/alert/status_effect/debuff/hollow_beating_heart
+	name = "Hollow-Beating Heart"
+	desc = "Everything just seems so dull and drab now. I feel as if I will never experience such relief again..."
+	icon_state = "debuff"
+
 /datum/status_effect/debuff/vamp_dreams
 	id = "sleepytime"
 	alert_type = /atom/movable/screen/alert/status_effect/debuff/vamp_dreams

@@ -240,7 +240,6 @@
 	desc = "Submission to darkness.."
 	icon_state = "baothacoif"
 	item_state = "baothacoif"
-	item_flags = DROPDEL
 	armor = ARMOR_PADDED
 	max_integrity = ARMOR_INT_CHEST_LIGHT_MASTER + 150
 	body_parts_covered = NECK | HAIR | EARS | HEAD | NOSE
@@ -255,7 +254,6 @@
 /obj/item/clothing/neck/roguetown/coif/baotha/Initialize(mapload)
 	. = ..()
 	AddComponent(/datum/component/cursed_item, TRAIT_DEPRAVED, "VEIL")
-	ADD_TRAIT(src, TRAIT_NODROP, CURSED_ITEM_TRAIT)
 
 /obj/item/clothing/suit/roguetown/armor/plate/fluted/baotha
 	name = "Saccharine Plate Armor"
