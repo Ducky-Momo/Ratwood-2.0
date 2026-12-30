@@ -36,18 +36,24 @@
 /obj/item/melee/touch_attack/lacrima/touch_of_joy/reach_through_chest(mob/living/carbon/human/target, mob/living/carbon/human/user)
 	if(!do_after(user, 5 SECONDS, target = target))
 		return FALSE
+	user.visible_message(
+		span_alert("[target]'s body begins to appear more relaxed with each passing moment."),
+		span_notice("I focus but a sample of Baotha's bliss through my fingertips, and I feel [target]'s heartstrings weakening."),
+		ignored_mobs = list(target))
 	to_chat(target, span_warning("Between one heartbeat and the next, the warmth slips away. I ache for it to come back."))
 	if(!do_after(user, 5 SECONDS, target = target))
 		return FALSE
 	target.emote("whimper")
 	user.visible_message(
 		span_alert("[user]'s fingertips glow brighter, beating in time with [target]'s heart. They look at ease."),
-		span_notice("I can feel [target]'s trembling lux reaching for the warmth of my hand"),
+		span_notice("I can feel [target]'s trembling lux reaching for the warmth of my hand."),
 		ignored_mobs = list(target))
-	to_chat(target, span_warning("my heart beats rapidly. for one terrible moment, everything feels like it will be okay"))
+	to_chat(target, span_warning("My heart beats rapidly. For one terrible moment, everything feels like it will be okay."))
 	return TRUE
 
 /obj/item/melee/touch_attack/lacrima/touch_of_joy/on_lux_extracted(mob/living/carbon/human/target, mob/living/carbon/human/user)
+	to_chat(user, span_notice("I remove my hand from [target]'s chest, and I feel their heartstrings snapping; their lux loose."))
+	to_chat(target, span_warning("When the relief ends, something in my heart gives way and becomes loose!"))
 	target.emote("cry")
 	target.add_stress(/datum/stressevent/myfuckingluxman/ruinous_bliss)
 	user.visible_message(span_alert("[user] pulls their hand away from [target]'s chest, and [target]'s subsequent weeping is joined by their very lux streaming from their eyes!"))
